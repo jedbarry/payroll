@@ -42,6 +42,8 @@ Subsequent installs after a code change just re-run the same command — Xcode o
 
 **If the build times out** (`The developer disk image could not be mounted`): unlock the phone, unplug and replug the cable, accept any "Trust This Computer?" prompt, then retry.
 
+**If the profile expires** (error: `No profiles for 'com.anonymous.payroll' were found`): the free Personal Team provisioning profile has hit its 7-day limit. Open `ios/payroll.xcworkspace` in Xcode, select the device, press **⌘R** to build and install directly — Xcode will silently renew the profile. Then re-run `npx expo run:ios --device --configuration Release` as normal.
+
 ---
 
 ## Pay Model

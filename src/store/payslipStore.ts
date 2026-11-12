@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { PayslipView } from '../domain/types';
+import { phYear } from '../domain/phTime';
 import { getPayslipsByYear, getPayslipYears, deletePayslip } from '../db/queries/payslips';
 import { getPayrollRunById, updatePayrollRun } from '../db/queries/payrollRuns';
 import { getEmployeeById } from '../db/queries/employees';
@@ -20,10 +21,10 @@ export const usePayslipStore = create<PayslipStore>((set, get) => ({
   payslips: [],
   loading: false,
   availableYears: [],
-  selectedYear: new Date().getFullYear(),
+  selectedYear: phYear(),
 
   loadAvailableYears: async () => {
-    const currentYear = new Date().getFullYear();
+    const currentYear = phYear();
     const years = await getPayslipYears();
     // Always include current year even if no payslips yet
     const merged = years.includes(currentYear) ? years : [currentYear, ...years];

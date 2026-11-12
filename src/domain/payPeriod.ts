@@ -114,6 +114,32 @@ export function getPayPeriods(
   }
 }
 
+/**
+ * Determines the month (0-based) and year that a pay period belongs to.
+ * For weekly schedules with a Mon-Fri range, Wednesday (day 3 / index +2) is evaluated
+ * to determine the month holding >= 3 days (majority rule).
+ * For monthly or bi-weekly schedules (or when end date is missing), the start date month is used.
+ */
+export function getPayPeriodMonthYear(
+  periodStart: string,
+  periodEnd?: string,
+  schedule?: PaySchedule,
+): { month: number; year: number } {
+  const [startY, startM, startD] = periodStart.split('-').map(Number);
+  if (!periodEnd || periodStart === periodEnd || schedule === 'monthly' || schedule === 'biweekly') {
+    return { month: startM - 1, year: startY };
+  }
+
+  const [endY, endM] = periodEnd.split('-').map(Number);
+  if (startY === endY && startM === endM) {
+    return { month: startM - 1, year: startY };
+  }
+
+  // Cross-month weekly Mon-Fri period: Wednesday is startD + 2 days
+  const wednesday = new Date(Date.UTC(startY, startM - 1, startD + 2));
+  return { month: wednesday.getUTCMonth(), year: wednesday.getUTCFullYear() };
+}
+
 export function getBaseAmount(
   monthlyRate: number,
   schedule: PaySchedule,

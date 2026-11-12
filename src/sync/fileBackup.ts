@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as DocumentPicker from 'expo-document-picker';
 import { dumpToSnapshot, restoreFromSnapshot, Snapshot } from './serialise';
+import { phFileTimestamp } from '../domain/phTime';
 
 const BACKUP_FILENAME = 'payroll-backup-latest.json';
 const BACKUP_FOLDER = 'payroll-files';
@@ -41,18 +42,17 @@ export async function listDeviceBackups(): Promise<DeviceBackupEntry[]> {
 
   const files = await FileSystem.readDirectoryAsync(backupFolderUri());
 
-  const entries: DeviceBackupEntry[] = files
-    .filter((f) => f.startsWith('payroll-backup-') && f.endsWith('.json'))
-    .map((filename) => {
-      // filename format: payroll-backup-2026-09-19T16-29-24.json
-      // Strip prefix/suffix, then restore colons in the time portion (HH-MM-SS → HH:MM:SS)
-      const datePart = filename.replace('payroll-backup-', '').replace('.json', '');
-      // datePart: 2026-09-19T16-29-24  — replace only the time dashes (after T)
-      const iso = datePart.replace(/T(\d{2})-(\d{2})-(\d{2})/, 'T$1:$2:$3');
-      const d = new Date(iso);
-      const createdAt = isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-      return { filename, uri: `${backupFolderUri()}${filename}`, createdAt };
-    });
+  const entries: DeviceBackupEntry[] = [];
+  for (const filename of files) {
+    // New format:    payroll-2026-09-19T16-29-24.json         (Philippines time, UTC+8)
+    // Legacy format: payroll-backup-2026-09-19T16-29-24.json  (UTC)
+    const m = filename.match(/^payroll-(backup-)?(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})\.json$/);
+    if (!m) continue;
+    const [, legacy, date, hh, mm, ss] = m;
+    const d = new Date(`${date}T${hh}:${mm}:${ss}${legacy ? 'Z' : '+08:00'}`);
+    const createdAt = isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+    entries.push({ filename, uri: `${backupFolderUri()}${filename}`, createdAt });
+  }
 
   // Sort newest first
   entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -71,9 +71,7 @@ export async function saveDeviceBackup(): Promise<void> {
   const snapshot = await dumpToSnapshot();
   const body = JSON.stringify(snapshot, null, 2);
 
-  const now = new Date();
-  const ts = now.toISOString().replace(/:/g, '-').replace(/\..+/, '');
-  const filename = `payroll-backup-${ts}.json`;
+  const filename = `payroll-${phFileTimestamp()}.json`;
   const uri = `${backupFolderUri()}${filename}`;
 
   await FileSystem.writeAsStringAsync(uri, body, {
@@ -166,7 +164,7 @@ export async function saveLocalBackupFile(jsonString: string, filename = BACKUP_
 export async function exportToFiles(): Promise<void> {
   const snapshot = await dumpToSnapshot();
   const body = JSON.stringify(snapshot, null, 2);
-  const filename = `payroll-backup-${Date.now()}.json`;
+  const filename = `payroll-${phFileTimestamp()}.json`;
 
   const fileUri = await saveLocalBackupFile(body, filename);
   await saveLocalBackupFile(body, BACKUP_FILENAME);

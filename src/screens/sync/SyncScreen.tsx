@@ -182,6 +182,7 @@ export function SyncScreen({ navigation }: any) {
 function formatBackupDate(iso: string): string {
   try {
     return new Date(iso).toLocaleString('en-US', {
+      timeZone: 'Asia/Manila',
       month: 'short',
       day: 'numeric',
       year: 'numeric',

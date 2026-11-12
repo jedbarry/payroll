@@ -1,4 +1,5 @@
 import { getDb } from '../db/index';
+import { phIsoString } from '../domain/phTime';
 
 export interface SnapshotTable {
   departments: any[];
@@ -27,7 +28,7 @@ export async function dumpToSnapshot(): Promise<Snapshot> {
 
   return {
     version: 1,
-    exportedAt: new Date().toISOString(),
+    exportedAt: phIsoString(),
     tables: { departments, employees, payroll_runs, line_items, payslips, pay_history },
   };
 }

@@ -11,6 +11,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { usePayslipStore } from '../../store/payslipStore';
 import { useEmployeeStore } from '../../store/employeeStore';
+import { getPayPeriodMonthYear } from '../../domain/payPeriod';
+import { phYear, phMonthIdx } from '../../domain/phTime';
 import { PayslipCard } from '../../components/PayslipCard';
 
 const MONTH_NAMES = [
@@ -37,8 +39,8 @@ function formatCurrency(amount: number): string {
 
 export function PayslipListScreen({ navigation }: any) {
   const { theme } = useTheme();
-  const currentYear = new Date().getFullYear();
-  const currentMonthIdx = new Date().getMonth();
+  const currentYear = phYear();
+  const currentMonthIdx = phMonthIdx();
 
   const {
     payslips,
@@ -89,9 +91,14 @@ export function PayslipListScreen({ navigation }: any) {
       ytd += gross;
       ytdInclusions += inclusions;
 
-      // Grouping by period_start (determines which pay period month this belongs to)
-      const dateStr = p.run?.period_start || p.generated_at;
-      const monthIdx = new Date(dateStr).getMonth();
+      // Grouping uses domain helper (applies majority rule for weekly runs)
+      const schedule = p.employee?.pay_schedule;
+      let monthIdx: number;
+      if (p.run?.period_start) {
+        monthIdx = getPayPeriodMonthYear(p.run.period_start, p.run.period_end, schedule).month;
+      } else {
+        monthIdx = phMonthIdx(new Date(p.generated_at));
+      }
 
       if (monthIdx === currentMonthIdx) {
         thisMonth += gross;
@@ -115,8 +122,14 @@ export function PayslipListScreen({ navigation }: any) {
     }
 
     for (const p of filteredPayslips) {
-      const dateStr = p.run?.period_start || p.generated_at;
-      const monthIdx = new Date(dateStr).getMonth();
+      const schedule = p.employee?.pay_schedule;
+      let monthIdx: number;
+      if (p.run?.period_start) {
+        monthIdx = getPayPeriodMonthYear(p.run.period_start, p.run.period_end, schedule).month;
+      } else {
+        monthIdx = phMonthIdx(new Date(p.generated_at));
+      }
+
       if (groups[monthIdx]) {
         groups[monthIdx].push(p);
       }
@@ -347,9 +360,10 @@ export function PayslipListScreen({ navigation }: any) {
                       {MONTH_NAMES[monthIdx]}
                     </Text>
                     {monthPayslips.length > 0 && (
-                      <Text style={[styles.monthCount, { color: theme.textMuted }]}>
-                        {monthPayslips.length}{' '}
-                        {monthPayslips.length === 1 ? 'record' : 'records'}
+                      <Text style={[styles.monthTotal, { color: theme.accent }]}>
+                        {formatCurrency(
+                          monthPayslips.reduce((acc, p) => acc + (p.run?.gross_pay ?? 0), 0),
+                        )}
                       </Text>
                     )}
                   </View>
@@ -504,8 +518,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  monthCount: {
-    fontSize: 12,
+  monthTotal: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   emptyMonthBox: {
     paddingVertical: 12,

@@ -1,4 +1,9 @@
-import { countWorkWeeksInMonth, getBaseAmount, getPayPeriods } from '../payPeriod';
+import {
+  countWorkWeeksInMonth,
+  getBaseAmount,
+  getPayPeriods,
+  getPayPeriodMonthYear,
+} from '../payPeriod';
 
 describe('payPeriod domain logic', () => {
   describe('countWorkWeeksInMonth', () => {
@@ -72,6 +77,33 @@ describe('payPeriod domain logic', () => {
       expect(periods).toHaveLength(4);
       expect(periods[0]).toEqual({ start: '2026-01-05', end: '2026-01-09' });
       expect(periods[3]).toEqual({ start: '2026-01-26', end: '2026-01-30' });
+    });
+  });
+
+  describe('getPayPeriodMonthYear', () => {
+    it('returns month from start date for monthly schedule', () => {
+      const result = getPayPeriodMonthYear('2026-08-01', '2026-08-31', 'monthly');
+      expect(result).toEqual({ month: 7, year: 2026 }); // August is month 7
+    });
+
+    it('returns month from start date for biweekly schedule', () => {
+      const result = getPayPeriodMonthYear('2026-09-15', '2026-09-30', 'biweekly');
+      expect(result).toEqual({ month: 8, year: 2026 }); // September is month 8
+    });
+
+    it('returns majority month for cross-month weekly period (Aug 31 to Sep 4 -> Sep)', () => {
+      const result = getPayPeriodMonthYear('2026-08-31', '2026-09-04', 'weekly');
+      expect(result).toEqual({ month: 8, year: 2026 }); // September is month 8
+    });
+
+    it('returns majority month for cross-month weekly period (Sep 28 to Oct 2 -> Sep)', () => {
+      const result = getPayPeriodMonthYear('2026-09-28', '2026-10-02', 'weekly');
+      expect(result).toEqual({ month: 8, year: 2026 }); // September has 3 days, October has 2 -> Sep (month 8)
+    });
+
+    it('returns majority month and year for year-boundary week (Dec 29 2025 to Jan 2 2026 -> Dec 2025)', () => {
+      const result = getPayPeriodMonthYear('2025-12-29', '2026-01-02', 'weekly');
+      expect(result).toEqual({ month: 11, year: 2025 }); // Dec has 3 days, Jan has 2 -> Dec 2025
     });
   });
 });

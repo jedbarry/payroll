@@ -17,7 +17,8 @@ import { getPayslipById, savePayslipSignature } from '../../db/queries/payslips'
 import { getPayrollRunById } from '../../db/queries/payrollRuns';
 import { getEmployeeById } from '../../db/queries/employees';
 import { getLineItemsByRun } from '../../db/queries/lineItems';
-import { countWorkWeeksInMonth } from '../../domain/payPeriod';
+import { countWorkWeeksInMonth, getPayPeriodMonthYear } from '../../domain/payPeriod';
+import { formatPhDate, formatPhDateTime } from '../../domain/phTime';
 import { PayslipView } from '../../domain/types';
 import { usePayslipStore } from '../../store/payslipStore';
 
@@ -185,8 +186,8 @@ export function PayslipDetailScreen({ route, navigation }: any) {
   if (employee.pay_schedule === 'biweekly') {
     basePaySubtext = ` (monthly ${formatCurrency(employee.monthly_rate)} ÷ 2)`;
   } else if (employee.pay_schedule === 'weekly') {
-    const periodDate = new Date(run.period_start);
-    const weeks = countWorkWeeksInMonth(periodDate.getMonth(), periodDate.getFullYear());
+    const { month, year } = getPayPeriodMonthYear(run.period_start, run.period_end, 'weekly');
+    const weeks = countWorkWeeksInMonth(month, year);
     basePaySubtext = ` (monthly ${formatCurrency(employee.monthly_rate)} ÷ ${weeks})`;
   }
 
@@ -375,7 +376,7 @@ export function PayslipDetailScreen({ route, navigation }: any) {
               <Text style={[styles.signedBadgeText, { color: theme.badgeCommittedText }]}>
                 Signed
                 {payslip.signed_at
-                  ? ` · ${new Date(payslip.signed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
+                  ? ` · ${formatPhDate(payslip.signed_at)}`
                   : ''}
               </Text>
             </View>
@@ -448,7 +449,7 @@ export function PayslipDetailScreen({ route, navigation }: any) {
       {/* Footer Metadata */}
       <View style={styles.footer}>
         <Text style={[styles.metaText, { color: theme.textMuted }]}>
-          Generated: {new Date(payslip.generated_at).toLocaleString()}
+          Generated: {formatPhDateTime(payslip.generated_at)}
         </Text>
         <View
           style={[
